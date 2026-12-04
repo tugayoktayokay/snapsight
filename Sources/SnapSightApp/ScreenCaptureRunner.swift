@@ -47,13 +47,20 @@ enum ScreenCaptureRunner {
 
                 guard proc.terminationStatus == 0,
                       FileManager.default.fileExists(atPath: outURL.path),
-                      let src = CGImageSourceCreateWithURL(outURL as CFURL, nil),
-                      let cgImage = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
+                      let data = try? Data(contentsOf: outURL),
+                      let src = CGImageSourceCreateWithData(data as CFData, nil),
+                      let cgImage = CGImageSourceCreateImageAtIndex(
+                        src,
+                        0,
+                        [kCGImageSourceShouldCacheImmediately: true] as CFDictionary
+                      ) else {
                     try? FileManager.default.removeItem(at: outURL)
                     continuation.resume(returning: nil)
                     return
                 }
 
+                // File is fully decoded in memory; safe to delete temp file right away.
+                try? FileManager.default.removeItem(at: outURL)
                 continuation.resume(returning: (cgImage, outURL))
             }
         }
