@@ -1,0 +1,110 @@
+import AppKit
+import SwiftUI
+import Carbon
+
+@main
+struct SnapSightMain {
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        app.setActivationPolicy(.accessory)
+        app.run()
+    }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+    private var statusItem: NSStatusItem!
+    private var popover: NSPopover?
+    private var state: AppState!
+    private var eventMonitor: Any?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        state = AppState()
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        updateStatusIcon(active: false)
+        if let button = statusItem.button {
+            button.action = #selector(togglePopover(_:))
+            button.target = self
+        }
+
+        state.onActivityChanged = { [weak self] active in
+            self?.updateStatusIcon(active: active)
+        }
+
+        let mods = UInt32(optionKey | shiftKey)
+        // ⌥⇧O (keyCode 31 = 'O') -> Instant Region OCR
+        GlobalHotKeyManager.shared.register(id: 1, keyCode: 31, modifiers: mods) { [weak self] in
+            self?.closePopover()
+            self?.state.triggerInstantOCR()
+        }
+        // ⌥⇧S (keyCode 1 = 'S') -> Capture & Annotate
+        GlobalHotKeyManager.shared.register(id: 2, keyCode: 1, modifiers: mods) { [weak self] in
+            self?.closePopover()
+            self?.state.triggerCaptureAndAnnotate()
+        }
+        // ⌥⇧P (keyCode 35 = 'P') -> Capture & Pin
+        GlobalHotKeyManager.shared.register(id: 3, keyCode: 35, modifiers: mods) { [weak self] in
+            self?.closePopover()
+            self?.state.triggerCaptureAndPin()
+        }
+    }
+
+    private func updateStatusIcon(active: Bool) {
+        guard let button = statusItem.button else { return }
+        let symbolName = active ? "viewfinder.circle.fill" : "camera.viewfinder"
+        button.image = NSImage(systemSymbolName: symbolName, accessibilityDescription: "SnapSight")
+        button.image?.isTemplate = true
+    }
+
+    @objc private func togglePopover(_ sender: Any?) {
+        if let pop = popover, pop.isShown {
+            closePopover()
+            return
+        }
+
+        state.refreshSystemStatus()
+        let pop = ensurePopover()
+        guard let button = statusItem.button else { return }
+        pop.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        NSApplication.shared.activate(ignoringOtherApps: true)
+
+        eventMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            self?.closePopover()
+        }
+    }
+
+    private func ensurePopover() -> NSPopover {
+        if let existing = popover { return existing }
+        let pop = NSPopover()
+        pop.behavior = .transient
+        pop.animates = false
+        pop.delegate = self
+        pop.contentSize = NSSize(width: 350, height: 430)
+        let host = NSHostingController(
+            rootView: PopoverView(state: state, onDismissPopover: { [weak self] in
+                self?.closePopover()
+            })
+        )
+        host.sizingOptions = .preferredContentSize
+        pop.contentViewController = host
+        popover = pop
+        return pop
+    }
+
+    private func closePopover() {
+        popover?.performClose(nil)
+        if let monitor = eventMonitor {
+            NSEvent.removeMonitor(monitor)
+            eventMonitor = nil
+        }
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        if let monitor = eventMonitor {
+            NSEvent.removeMonitor(monitor)
+            eventMonitor = nil
+        }
+    }
+}
