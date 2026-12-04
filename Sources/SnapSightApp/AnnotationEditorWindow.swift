@@ -20,8 +20,8 @@ final class AnnotationEditorController {
         let scale = NSScreen.main?.backingScaleFactor ?? 2.0
         let imgW = CGFloat(image.width) / scale
         let imgH = CGFloat(image.height) / scale
-        let winW = max(560, min(980, imgW + 48))
-        let winH = max(380, min(720, imgH + 92))
+        let winW = max(760, min(1040, imgW + 48))
+        let winH = max(440, min(760, imgH + 96))
 
         let win = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: winW, height: winH),
@@ -29,6 +29,7 @@ final class AnnotationEditorController {
             backing: .buffered,
             defer: false
         )
+        win.minSize = NSSize(width: 720, height: 400)
         win.title = L10n.t("SnapSight Düzenleyici", "SnapSight Editor", lang: lang)
         win.isReleasedWhenClosed = false
         win.center()
@@ -104,11 +105,13 @@ private struct AnnotationEditorView: View {
 
     private var toolbar: some View {
         HStack(spacing: 8) {
-            // Drawing tools
-            toolButton(.arrow, icon: "arrow.up.right", label: L10n.t("Ok", "Arrow", lang: lang))
-            toolButton(.rectangle, icon: "rectangle", label: L10n.t("Kutu", "Box", lang: lang))
-            toolButton(.blur, icon: "eye.slash.fill", label: L10n.t("Sansür", "Blur", lang: lang))
-            toolButton(.highlight, icon: "highlighter", label: L10n.t("Vurgula", "Highlight", lang: lang))
+            // Compact icon-only drawing tools (never truncate)
+            HStack(spacing: 4) {
+                toolButton(.arrow, icon: "arrow.up.right", help: L10n.t("Ok", "Arrow", lang: lang))
+                toolButton(.rectangle, icon: "rectangle", help: L10n.t("Kutu", "Box", lang: lang))
+                toolButton(.blur, icon: "eye.slash.fill", help: L10n.t("Sansür (Blur)", "Blur Redact", lang: lang))
+                toolButton(.highlight, icon: "highlighter", help: L10n.t("Vurgula", "Highlight", lang: lang))
+            }
 
             Divider().frame(height: 18)
 
@@ -134,63 +137,76 @@ private struct AnnotationEditorView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .disabled(shapes.isEmpty)
-            .help(L10n.t("Geri Al", "Undo", lang: lang))
+            .keyboardShortcut("z", modifiers: [.command])
+            .help(L10n.t("Geri Al (⌘Z)", "Undo (⌘Z)", lang: lang))
 
-            Spacer()
+            Spacer(minLength: 8)
 
-            Button(action: { onOCR(renderedImage) }) {
-                Label("OCR", systemImage: "text.viewfinder")
+            HStack(spacing: 6) {
+                Button(action: { onOCR(renderedImage) }) {
+                    Label("OCR", systemImage: "text.viewfinder")
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+
+                Button(action: { onPin(renderedImage) }) {
+                    Label(L10n.t("Sabitle", "Pin", lang: lang), systemImage: "pin.fill")
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+
+                Button(action: { onSave(renderedImage) }) {
+                    Label(L10n.t("Kaydet", "Save", lang: lang), systemImage: "square.and.arrow.down")
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .keyboardShortcut("s", modifiers: [.command])
+
+                Button(action: { onCopy(renderedImage) }) {
+                    Label(L10n.t("Kopyala", "Copy", lang: lang), systemImage: "doc.on.doc.fill")
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .keyboardShortcut("c", modifiers: [.command])
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-
-            Button(action: { onPin(renderedImage) }) {
-                Label(L10n.t("Sabitle", "Pin", lang: lang), systemImage: "pin.fill")
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-
-            Button(action: { onSave(renderedImage) }) {
-                Label(L10n.t("Kaydet", "Save", lang: lang), systemImage: "square.and.arrow.down")
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .keyboardShortcut("s", modifiers: [.command])
-
-            Button(action: { onCopy(renderedImage) }) {
-                Label(L10n.t("Kopyala", "Copy", lang: lang), systemImage: "doc.on.doc.fill")
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-            .keyboardShortcut("c", modifiers: [.command])
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
     }
 
-    private func toolButton(_ tool: AnnotationTool, icon: String, label: String) -> some View {
+    private func toolButton(_ tool: AnnotationTool, icon: String, help: String) -> some View {
         Button {
             selectedTool = tool
         } label: {
-            Label(label, systemImage: icon)
-                .font(.system(size: 11.5, weight: selectedTool == tool ? .semibold : .regular))
+            Image(systemName: icon)
+                .font(.system(size: 12.5, weight: selectedTool == tool ? .bold : .regular))
+                .frame(width: 24, height: 18)
         }
         .buttonStyle(.bordered)
         .tint(selectedTool == tool ? .accentColor : .secondary)
         .controlSize(.small)
+        .help(help)
     }
 
     private var canvasArea: some View {
         GeometryReader { geo in
             let fitted = fittedRect(in: geo.size)
             ZStack {
-                Color.black.opacity(0.08)
+                Color.black.opacity(0.14)
 
                 ZStack {
                     Image(decorative: renderedImage, scale: 1.0)
                         .resizable()
                         .frame(width: fitted.width, height: fitted.height)
-                        .shadow(color: .black.opacity(0.22), radius: 8, y: 2)
+                        .overlay(
+                            Rectangle()
+                                .stroke(Color.white.opacity(0.18), lineWidth: 1)
+                        )
+                        .shadow(color: .black.opacity(0.3), radius: 10, y: 3)
 
                     if let draft = draftShape {
                         draftOverlay(draft, size: fitted.size)
@@ -199,7 +215,7 @@ private struct AnnotationEditorView: View {
                 .frame(width: fitted.width, height: fitted.height)
                 .contentShape(Rectangle())
                 .gesture(
-                    DragGesture(minimumDistance: 2)
+                    DragGesture(minimumDistance: 6)
                         .onChanged { value in
                             let start = normalize(value.startLocation, in: fitted.size)
                             let current = normalize(value.location, in: fitted.size)

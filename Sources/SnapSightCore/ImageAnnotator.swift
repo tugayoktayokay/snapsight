@@ -11,7 +11,7 @@ public enum ImageAnnotator {
 
         let width = base.width
         let height = base.height
-        let colorSpace = base.colorSpace ?? CGColorSpaceCreateDeviceRGB()
+        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
         let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
 
         guard let ctx = CGContext(
