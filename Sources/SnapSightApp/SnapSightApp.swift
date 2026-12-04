@@ -81,7 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         pop.behavior = .transient
         pop.animates = false
         pop.delegate = self
-        pop.contentSize = NSSize(width: 350, height: 430)
+        pop.contentSize = NSSize(width: 410, height: 480)
         let host = NSHostingController(
             rootView: PopoverView(state: state, onDismissPopover: { [weak self] in
                 self?.closePopover()

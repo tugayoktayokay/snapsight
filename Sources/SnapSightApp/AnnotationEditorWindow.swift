@@ -100,7 +100,7 @@ private struct AnnotationEditorView: View {
             Divider()
             canvasArea
         }
-        .background(Color(NSColor.windowBackgroundColor))
+        .background(.regularMaterial)
     }
 
     private var toolbar: some View {
@@ -179,16 +179,18 @@ private struct AnnotationEditorView: View {
     }
 
     private func toolButton(_ tool: AnnotationTool, icon: String, help: String) -> some View {
-        Button {
+        let active = selectedTool == tool
+        return Button {
             selectedTool = tool
         } label: {
             Image(systemName: icon)
-                .font(.system(size: 12.5, weight: selectedTool == tool ? .bold : .regular))
-                .frame(width: 24, height: 18)
+                .font(.system(size: 12.5, weight: active ? .bold : .medium))
+                .foregroundStyle(active ? Color.white : Color.primary.opacity(0.85))
+                .frame(width: 28, height: 22)
+                .background(active ? AnyShapeStyle(Color.accentColor.gradient) : AnyShapeStyle(Color.primary.opacity(0.08)))
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         }
-        .buttonStyle(.bordered)
-        .tint(selectedTool == tool ? .accentColor : .secondary)
-        .controlSize(.small)
+        .buttonStyle(.plain)
         .help(help)
     }
 
@@ -196,8 +198,7 @@ private struct AnnotationEditorView: View {
         GeometryReader { geo in
             let fitted = fittedRect(in: geo.size)
             ZStack {
-                Color.black.opacity(0.14)
-
+                Color.primary.opacity(0.04)
                 ZStack {
                     Image(decorative: renderedImage, scale: 1.0)
                         .resizable()

@@ -6,8 +6,11 @@ struct PopoverView: View {
     @ObservedObject var state: AppState
     let onDismissPopover: () -> Void
 
-    @State private var showSettings = false
-    @State private var showAbout = false
+    @State private var selectedTab: Tab = .capture
+
+    enum Tab: Hashable {
+        case capture, settings, about
+    }
 
     private var lang: AppLanguage { state.settings.language }
 
@@ -15,27 +18,37 @@ struct PopoverView: View {
         VStack(spacing: 0) {
             header
             UpdateBannerView(isTurkish: L10n.isTurkish(lang))
-            Divider().opacity(0.4)
+            Divider()
 
-            if showAbout {
-                aboutView
-            } else if showSettings {
-                settingsView
-            } else {
-                mainView
+            Group {
+                switch selectedTab {
+                case .capture: mainView
+                case .settings: settingsView
+                case .about: aboutView
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            Divider()
+            footer
         }
-        .frame(width: 350, height: 430)
+        .frame(width: 410, height: 480)
+        .background(.thickMaterial)
+        .scrollIndicators(.hidden)
     }
 
     // MARK: - Header
     private var header: some View {
         HStack(spacing: 8) {
             Image(systemName: "camera.viewfinder")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(.accentColor)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 24, height: 24)
+                .background(Color.accentColor.gradient, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+
             Text("SnapSight")
                 .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.primary)
 
             if state.pinnedCount > 0 {
                 Button {
@@ -43,10 +56,10 @@ struct PopoverView: View {
                 } label: {
                     Text("\(state.pinnedCount) Pin ✕")
                         .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.primary)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Color.accentColor.opacity(0.16))
-                        .clipShape(Capsule())
+                        .background(Color.accentColor.opacity(0.24), in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .help(L10n.t("Tüm sabitlenenleri kapat", "Close all pinned images", lang: lang))
@@ -54,38 +67,33 @@ struct PopoverView: View {
 
             Spacer()
 
-            Button {
-                showAbout = false
-                showSettings.toggle()
-            } label: {
-                Image(systemName: showSettings ? "camera.viewfinder" : "gearshape")
-                    .font(.system(size: 12.5))
+            Picker("", selection: $selectedTab) {
+                Text(L10n.t("Yakala", "Capture", lang: lang)).tag(Tab.capture)
+                Text(L10n.t("Ayarlar", "Settings", lang: lang)).tag(Tab.settings)
+                Text(L10n.t("Hakkında", "About", lang: lang)).tag(Tab.about)
             }
-            .buttonStyle(.plain)
-            .help(L10n.t("Ayarlar", "Settings", lang: lang))
-
-            Button {
-                showSettings = false
-                showAbout.toggle()
-            } label: {
-                Image(systemName: "info.circle")
-                    .font(.system(size: 12.5))
-            }
-            .buttonStyle(.plain)
-            .help(L10n.t("Hakkında", "About", lang: lang))
-
-            Button {
-                NSApplication.shared.terminate(nil)
-            } label: {
-                Image(systemName: "power")
-                    .font(.system(size: 12))
-                    .foregroundColor(.secondary)
-            }
-            .buttonStyle(.plain)
-            .help(L10n.t("Çıkış", "Quit", lang: lang))
+            .pickerStyle(.segmented)
+            .frame(width: 215)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+    }
+
+    private var footer: some View {
+        HStack {
+            Text("v\(UpdateManager.shared.currentVersion)")
+                .font(.system(size: 10.5, design: .monospaced))
+                .foregroundStyle(.primary.opacity(0.65))
+            Spacer()
+            Button(L10n.t("Çıkış", "Quit", lang: lang)) {
+                NSApplication.shared.terminate(nil)
+            }
+            .buttonStyle(.plain)
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(.primary.opacity(0.75))
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
     }
 
     // MARK: - Main View
@@ -195,28 +203,32 @@ struct PopoverView: View {
                     .frame(width: 30, height: 30)
                     .background(color.gradient, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
 
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundColor(.primary)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.primary)
                     Text(subtitle)
-                        .font(.system(size: 10))
-                        .foregroundColor(.secondary)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.primary.opacity(0.72))
                         .lineLimit(1)
                 }
 
                 Spacer()
 
                 Text(shortcut)
-                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
-                    .foregroundColor(.secondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 5))
+                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.primary.opacity(0.85))
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 4)
+                    .background(Color.primary.opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.14), lineWidth: 1)
+            )
         }
         .buttonStyle(.plain)
     }
