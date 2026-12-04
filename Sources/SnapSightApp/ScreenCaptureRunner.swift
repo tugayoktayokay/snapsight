@@ -20,12 +20,8 @@ enum ScreenCaptureRunner {
     }
 
     /// Launches macOS native interactive crosshair capture (`screencapture -i -x`).
-    /// Triggers the native macOS Screen Recording prompt on first use if not yet granted.
+    /// Does not invoke CGRequestScreenCaptureAccess so ad-hoc builds never loop on permission popups.
     static func captureInteractiveRegion() async -> (cgImage: CGImage, tempURL: URL)? {
-        if !CGPreflightScreenCaptureAccess() {
-            CGRequestScreenCaptureAccess()
-        }
-
         let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("SnapSight", isDirectory: true)
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         let filename = "snap-\(Int(Date().timeIntervalSince1970 * 1000)).png"

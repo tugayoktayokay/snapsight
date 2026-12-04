@@ -353,7 +353,6 @@ struct PopoverView: View {
                             .font(.system(size: 11.5))
                         Spacer()
                         Button(L10n.t("Ayarları Aç", "Open Settings", lang: lang)) {
-                            ScreenCaptureRunner.requestScreenRecordingPermission()
                             ScreenCaptureRunner.openScreenRecordingSettings()
                         }
                         .buttonStyle(.bordered)
