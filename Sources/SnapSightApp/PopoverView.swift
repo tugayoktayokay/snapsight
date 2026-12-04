@@ -343,6 +343,26 @@ struct PopoverView: View {
 
                 Divider().opacity(0.4)
 
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(L10n.t("İzinler", "Permissions", lang: lang))
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(.secondary)
+
+                    HStack {
+                        Text(L10n.t("Ekran Kaydı (OCR & Yakalama)", "Screen Recording (OCR & Capture)", lang: lang))
+                            .font(.system(size: 11.5))
+                        Spacer()
+                        Button(L10n.t("Ayarları Aç", "Open Settings", lang: lang)) {
+                            ScreenCaptureRunner.requestScreenRecordingPermission()
+                            ScreenCaptureRunner.openScreenRecordingSettings()
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                    }
+                }
+
+                Divider().opacity(0.4)
+
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L10n.t("Kısayollar", "Global Shortcuts", lang: lang))
                         .font(.system(size: 11, weight: .semibold))

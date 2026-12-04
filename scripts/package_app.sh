@@ -45,6 +45,8 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
     <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSScreenCaptureUsageDescription</key>
+    <string>SnapSight needs Screen Recording permission to capture screen regions for OCR, annotations, and floating pins.</string>
 </dict>
 </plist>
 EOF

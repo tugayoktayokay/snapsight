@@ -1,11 +1,31 @@
 import Foundation
 import AppKit
+import CoreGraphics
 import ImageIO
 
 enum ScreenCaptureRunner {
+    static func hasScreenRecordingPermission() -> Bool {
+        CGPreflightScreenCaptureAccess()
+    }
+
+    @discardableResult
+    static func requestScreenRecordingPermission() -> Bool {
+        CGRequestScreenCaptureAccess()
+    }
+
+    static func openScreenRecordingSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
     /// Launches macOS native interactive crosshair capture (`screencapture -i -x`).
-    /// Returns nil if user cancels with Esc.
+    /// Triggers the native macOS Screen Recording prompt on first use if not yet granted.
     static func captureInteractiveRegion() async -> (cgImage: CGImage, tempURL: URL)? {
+        if !CGPreflightScreenCaptureAccess() {
+            CGRequestScreenCaptureAccess()
+        }
+
         let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("SnapSight", isDirectory: true)
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         let filename = "snap-\(Int(Date().timeIntervalSince1970 * 1000)).png"
