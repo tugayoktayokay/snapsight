@@ -14,6 +14,7 @@ struct PopoverView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            UpdateBannerView(isTurkish: L10n.isTurkish(lang))
             Divider().opacity(0.4)
 
             if showAbout {
@@ -25,7 +26,6 @@ struct PopoverView: View {
             }
         }
         .frame(width: 350, height: 430)
-        .background(Color(NSColor.windowBackgroundColor))
     }
 
     // MARK: - Header
@@ -405,6 +405,8 @@ struct PopoverView: View {
             .foregroundColor(.secondary)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 20)
+
+            UpdateCheckButton(isTurkish: L10n.isTurkish(lang))
 
             Text("MIT License • Tugay Oktay Okay")
                 .font(.system(size: 10.5))
